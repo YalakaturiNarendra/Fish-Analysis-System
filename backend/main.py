@@ -10,6 +10,9 @@ from fastapi import Form
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from pathlib import Path
 
 from fishial_service import (
     get_fishial_access_token,
@@ -110,6 +113,11 @@ app.add_middleware(
 
 @app.get("/")
 def home():
+
+    frontend_index = Path(__file__).resolve().parent.parent / "frontend" / "dist" / "index.html"
+
+    if frontend_index.exists():
+        return FileResponse(frontend_index)
 
     return {
         "message": "Welcome to Fish Analysis System",
@@ -580,3 +588,28 @@ async def generate_telugu_voice(text: str = Form(...)):
             status_code=500,
             detail="Unable to generate Telugu speech."
         )
+
+# --------------------------------------------------
+# REACT FRONTEND SERVING
+# --------------------------------------------------
+
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+if FRONTEND_DIST.exists():
+
+    app.mount(
+        "/assets",
+        StaticFiles(directory=FRONTEND_DIST / "assets"),
+        name="frontend-assets"
+    )
+
+    @app.get("/{full_path:path}")
+    async def serve_react_app(full_path: str):
+
+        if full_path == "health" or full_path.startswith("api/"):
+            raise HTTPException(
+                status_code=404,
+                detail="Endpoint not found"
+            )
+
+        return FileResponse(FRONTEND_DIST / "index.html")
