@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+httpx
+python-dotenv
+opencv-python
+numpy
+Pillow
+tensorflow==2.21.0
+piper-tts
